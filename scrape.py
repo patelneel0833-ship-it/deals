@@ -2,11 +2,20 @@ import json, re, urllib.request
 from datetime import datetime, timedelta, timezone
 from bs4 import BeautifulSoup
 
-req = urllib.request.Request("https://t.me/s/techglaredeals", headers={"User-Agent": "Mozilla/5.0"})
-page = BeautifulSoup(urllib.request.urlopen(req, timeout=20).read(), "html.parser")
-posts = page.select(".tgme_widget_message[data-post]")
+CHANNELS = ["techglaredeals", "pricehistory", "BestSavingDeals01", "dealztrendz"]
+posts = []
+for name in CHANNELS:
+    try:
+        req = urllib.request.Request("https://t.me/s/" + name, headers={"User-Agent": "Mozilla/5.0"})
+        page = BeautifulSoup(urllib.request.urlopen(req, timeout=20).read(), "html.parser")
+        found = page.select(".tgme_widget_message[data-post]")
+    except Exception as e:
+        print(name, "failed:", e)
+        continue
+    print(name, "posts found:", len(found))
+    posts += found
 if not posts:
-    raise SystemExit("No posts found: Telegram blocked the request or changed its page")
+    raise SystemExit("No posts found in any channel")
 
 try:
     deals = json.load(open("deals.json", encoding="utf-8"))["deals"]
