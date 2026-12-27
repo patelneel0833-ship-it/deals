@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal radar</title>
+<style>
+body{--bg:#101338;--card:#1c2155;--ink:#f4f5ff;--soft:#aeb4e6;--pop:#ffcf33;--on:#1b1600;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,system-ui,sans-serif}
+body.mango{--bg:#ffd45c;--card:#fffdf4;--ink:#33190a;--soft:#765237;--pop:#c2285a;--on:#fff}
+body.mint{--bg:#dff5ec;--card:#fff;--ink:#0d3b34;--soft:#4c736b;--pop:#08705c;--on:#fff}
+.wrap{max-width:900px;margin:auto;padding:20px}
+h1{font-size:2.4rem;margin:0}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+input{flex:1;min-width:180px}
+input,button,a.go{font:inherit;border-radius:99px;padding:9px 16px;border:2px solid var(--pop);background:var(--card);color:var(--ink)}
+a.go{background:var(--pop);color:var(--on);text-decoration:none}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+article{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;overflow-wrap:anywhere}
+article img{width:100%;height:170px;object-fit:contain}
+article p{margin:0;flex:1}
+small,#status{color:var(--soft)}
+</style></head><body><div class="wrap">
+<h1>Deal radar</h1>
+<div id="status">Loading deals…</div>
+<nav><input id="q" placeholder="Search watch, shoes, protein" aria-label="Search deals">
+<button data-t="">Night</button><button data-t="mango">Mango</button><button data-t="mint">Mint</button></nav>
+<main id="list"></main></div>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
+try{document.body.className=localStorage.theme||''}catch{}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
+  document.body.className=b.dataset.t;try{localStorage.theme=b.dataset.t}catch{}});
+let deals=[];
+function show(){
+  const q=$('q').value.toLowerCase();
+  $('list').replaceChildren(...deals.filter(d=>d.text.toLowerCase().includes(q)).map(d=>{
+    const card=el('article');
+    if(d.image){const i=el('img');i.src=d.image;i.alt='';i.loading='lazy';card.append(i)}
+    const go=el('a','Open deal');go.className='go';go.href=d.link;go.target='_blank';go.rel='noopener';
+    const copy=el('button','Copy for Muse');
+    copy.onclick=()=>navigator.clipboard.writeText('Check this deal on BuyHatke and delivery to my pincode. Say buy or skip. If you cannot check, say so: '+d.link)
+      .then(()=>copy.textContent='Copied. Paste in Muse',()=>copy.textContent='Copy failed');
+    card.append(el('p',d.text),el('small',d.posted?new Date(d.posted).toLocaleString('en-IN'):''),go,copy);
+    return card;
+  }));
+}
+$('q').oninput=show;
+fetch('deals.json?'+Date.now()).then(r=>r.json()).then(d=>{
+  deals=d.deals;
+  $('status').textContent=d.checked?'Last checked '+new Date(d.checked).toLocaleString('en-IN'):'Waiting for the first check';
+  show();
+}).catch(()=>$('status').textContent='No deals yet. Run the watch workflow, then reload.');
+</script></body></html>
